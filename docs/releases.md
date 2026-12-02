@@ -1,6 +1,9 @@
 # Unreleased
 - Experimental link with a lidar cross-section scanner, whose scans arrive as cross-sections; horizontal ones go on the elevation, and a setting chooses whether vertical ones go on the plan or the elevation
 
+# 2026-12-02 1.16.2
+- Fix crash when opening or rotating the sketch screens in landscape (#362)
+
 # 2026-12-01 1.16.1
 - New setting (under General) to change display from metres to feet
 

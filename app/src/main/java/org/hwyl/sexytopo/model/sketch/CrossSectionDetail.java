@@ -1,13 +1,13 @@
 package org.hwyl.sexytopo.model.sketch;
 
 import org.hwyl.sexytopo.control.SexyTopo;
-import org.hwyl.sexytopo.control.util.Space2DUtils;
+import org.hwyl.sexytopo.control.geometry.Space2DUtils;
 import org.hwyl.sexytopo.model.geometry.Coord2D;
 import org.hwyl.sexytopo.model.geometry.Line;
 import org.hwyl.sexytopo.model.geometry.Space;
 import org.hwyl.sexytopo.model.survey.LegFilter;
 
-public class CrossSectionDetail extends SinglePositionDetail {
+public class CrossSectionDetail extends PointDetail {
 
     // Limit for how small to draw cross-sections on the sketch
     // This is a bit arbitrary... is there a better way of determining this?
@@ -113,6 +113,12 @@ public class CrossSectionDetail extends SinglePositionDetail {
     public boolean couldBeVisibleAtScale(float scale) {
         float pixelSize = getMaxDimension() * scale;
         return pixelSize >= MIN_VISIBLE_PIXELS;
+    }
+
+    /** The section itself stays upright, as it's drawn in a plane of its own. */
+    @Override
+    public CrossSectionDetail rotate(float degrees) {
+        return new CrossSectionDetail(getCrossSection(), getPosition().rotate(degrees), sketch);
     }
 
     @Override

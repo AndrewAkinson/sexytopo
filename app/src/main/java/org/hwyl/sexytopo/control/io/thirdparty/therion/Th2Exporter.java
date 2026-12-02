@@ -8,10 +8,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import org.hwyl.sexytopo.control.geometry.BezierFitter;
 import org.hwyl.sexytopo.control.io.thirdparty.survextherion.SurvexTherionUtil;
 import org.hwyl.sexytopo.control.io.thirdparty.survextherion.SurveyFormat;
-import org.hwyl.sexytopo.control.util.BezierFitter;
-import org.hwyl.sexytopo.control.util.GeneralPreferences;
+import org.hwyl.sexytopo.control.preferences.GeneralPreferences;
 import org.hwyl.sexytopo.control.util.TextTools;
 import org.hwyl.sexytopo.model.common.Shape;
 import org.hwyl.sexytopo.model.geometry.Coord2D;
@@ -20,8 +22,8 @@ import org.hwyl.sexytopo.model.geometry.Space;
 import org.hwyl.sexytopo.model.sketch.AreaDetail;
 import org.hwyl.sexytopo.model.sketch.AutoScalableDetail;
 import org.hwyl.sexytopo.model.sketch.CrossSectionDetail;
+import org.hwyl.sexytopo.model.sketch.LineDetail;
 import org.hwyl.sexytopo.model.sketch.LineType;
-import org.hwyl.sexytopo.model.sketch.PathDetail;
 import org.hwyl.sexytopo.model.sketch.Sketch;
 import org.hwyl.sexytopo.model.sketch.Symbol;
 import org.hwyl.sexytopo.model.sketch.SymbolDetail;
@@ -450,16 +452,18 @@ public class Th2Exporter {
         // semantic lines (walls etc.) can be exported as first-class Therion lines on top
         // of their appearance in the XVI tracing background
         if (GeneralPreferences.isTherionLineExportEnabled()) {
-            for (PathDetail pathDetail : sketch.getPathDetails()) {
-                if (pathDetail.getLineType().isSemantic()) {
-                    commands.add(getLine(pathDetail, placement));
+            for (LineDetail lineDetail : sketch.getLineDetails()) {
+                if (lineDetail.getLineType().isSemantic()) {
+                    commands.add(getLine(lineDetail, placement));
                 }
             }
         }
 
-        List<AreaDetail> areaDetails = sketch.getAreaDetails();
-        for (int i = 0; i < areaDetails.size(); i++) {
-            commands.add(getArea(areaDetails.get(i), idPrefix, i + 1, placement));
+        if (GeneralPreferences.isTherionAreaExportEnabled()) {
+            List<AreaDetail> areaDetails = sketch.getAreaDetails();
+            for (int i = 0; i < areaDetails.size(); i++) {
+                commands.add(getArea(areaDetails.get(i), idPrefix, i + 1, placement));
+            }
         }
 
         if (GeneralPreferences.isXviExportSymbolsEnabled()) {
@@ -479,14 +483,14 @@ public class Th2Exporter {
         return commands;
     }
 
-    private static String getLine(PathDetail pathDetail, Placement placement) {
+    private static String getLine(LineDetail lineDetail, Placement placement) {
         List<String> lines = new ArrayList<>();
-        LineType lineType = pathDetail.getLineType();
+        LineType lineType = lineDetail.getLineType();
         lines.add("line " + lineType.getTherionName());
 
         List<BezierFitter.CubicBezier> curves =
                 GeneralPreferences.isTherionBezierLineExportEnabled()
-                        ? BezierFitter.fit(pathDetail.getPath(), getCurveTolerance(pathDetail))
+                        ? BezierFitter.fit(lineDetail.getPath(), getCurveTolerance(lineDetail))
                         : Collections.emptyList();
 
         // Therion requires a slope's l-size (its hachure length) on at least one point; it
@@ -496,7 +500,7 @@ public class Th2Exporter {
         if (curves.isEmpty()) {
             // each point joined to the last by a straight segment
             boolean isFirstPoint = true;
-            for (Coord2D point : pathDetail.getPath()) {
+            for (Coord2D point : lineDetail.getPath()) {
                 lines.add("  " + toTh2(point, placement));
                 if (isFirstPoint && lineSize > 0) {
                     lines.add("  l-size " + lineSize);
@@ -526,11 +530,11 @@ public class Th2Exporter {
 
     /**
      * How far, in metres, a fitted curve may stray from the drawn line: proportional to the line's
-     * size, as with the simplification applied when it was drawn, so small details keep their shape
-     * and long walls don't end up with needlessly many nodes.
+     * size, so small details keep their shape and long walls don't end up with needlessly many
+     * nodes.
      */
-    private static float getCurveTolerance(PathDetail pathDetail) {
-        float size = Math.max(pathDetail.getWidth(), pathDetail.getHeight());
+    private static float getCurveTolerance(LineDetail lineDetail) {
+        float size = Math.max(lineDetail.getWidth(), lineDetail.getHeight());
         return Math.min(Math.max(size / 200, MIN_CURVE_TOLERANCE), MAX_CURVE_TOLERANCE);
     }
 
@@ -542,8 +546,10 @@ public class Th2Exporter {
     /**
      * An area is expressed in Therion as one closed border line per contour, plus an area command
      * referencing them all by id. The borders use the invisible subtype since they are just
-     * construction aids, not drawn walls. Therion treats the borders after the first as holes, so
-     * an area with a hole maps directly onto this form.
+     * construction aids, not drawn walls.
+     *
+     * <p>Each border runs with the filled region on its left in Therion's frame, as xtherion's tick
+     * on a line's first point shows it: anticlockwise round the outline, clockwise round a hole.
      */
     private static String getArea(
             AreaDetail areaDetail, String idPrefix, int index, Placement placement) {
@@ -562,12 +568,17 @@ public class Th2Exporter {
                             + (i == 0 ? "" : Character.toString((char) ('a' + i)));
             ids.add(id);
             lines.add("line border:invisible -id " + id + " -close on");
-            List<Coord2D> contour = contours.get(i);
+            List<Coord2D> contour = toCanvas(contours.get(i), placement);
+            boolean isOutline = i == 0;
+            if ((getSignedArea(contour) > 0) != isOutline) {
+                contour = reverseLoop(contour);
+            }
             for (Coord2D point : contour) {
-                lines.add("  " + toTh2(point, placement));
+                lines.add("  " + point.x + " " + point.y);
             }
             // xtherion expects the start point repeated to close the loop
-            lines.add("  " + toTh2(contour.get(0), placement));
+            Coord2D start = contour.get(0);
+            lines.add("  " + start.x + " " + start.y);
             lines.add("endline");
         }
 
@@ -577,6 +588,32 @@ public class Th2Exporter {
         }
         lines.add("endarea");
         return TextTools.join("\n", lines);
+    }
+
+    private static List<Coord2D> toCanvas(List<Coord2D> points, Placement placement) {
+        return points.stream().map(placement::toCanvas).collect(Collectors.toList());
+    }
+
+    /** Positive if the loop runs anticlockwise (with y up, as on the Therion canvas). */
+    private static double getSignedArea(List<Coord2D> loop) {
+        int size = loop.size();
+        return IntStream.range(0, size)
+                        .mapToDouble(
+                                i -> {
+                                    Coord2D a = loop.get(i);
+                                    Coord2D b = loop.get((i + 1) % size);
+                                    return (double) a.x * b.y - (double) b.x * a.y;
+                                })
+                        .sum()
+                / 2;
+    }
+
+    /** The same loop run the other way, from the same start point. */
+    private static List<Coord2D> reverseLoop(List<Coord2D> loop) {
+        List<Coord2D> reversed = new ArrayList<>(loop.subList(1, loop.size()));
+        Collections.reverse(reversed);
+        reversed.add(0, loop.get(0));
+        return reversed;
     }
 
     /**

@@ -1,7 +1,7 @@
 package org.hwyl.sexytopo.comms.scanner;
 
 import org.hwyl.sexytopo.control.io.basic.ScanJsonlTranslater;
-import org.hwyl.sexytopo.control.util.SurveyUpdater;
+import org.hwyl.sexytopo.control.survey.SurveyUpdater;
 import org.hwyl.sexytopo.model.geometry.Coord2D;
 import org.hwyl.sexytopo.model.sketch.CrossSection;
 import org.hwyl.sexytopo.model.survey.Survey;

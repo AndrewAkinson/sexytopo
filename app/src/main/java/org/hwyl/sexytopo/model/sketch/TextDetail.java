@@ -1,9 +1,9 @@
 package org.hwyl.sexytopo.model.sketch;
 
-import org.hwyl.sexytopo.control.util.Space2DUtils;
+import org.hwyl.sexytopo.control.geometry.Space2DUtils;
 import org.hwyl.sexytopo.model.geometry.Coord2D;
 
-public class TextDetail extends SinglePositionDetail implements AutoScalableDetail {
+public class TextDetail extends PointDetail implements AutoScalableDetail {
 
     private final String text;
     private final float size;
@@ -45,6 +45,11 @@ public class TextDetail extends SinglePositionDetail implements AutoScalableDeta
     @Override
     public TextDetail translate(Coord2D translation) {
         return new TextDetail(getPosition().plus(translation), getText(), getColour(), getSize());
+    }
+
+    @Override
+    public TextDetail rotate(float degrees) {
+        return new TextDetail(getPosition().rotate(degrees), getText(), getColour(), getSize());
     }
 
     @Override

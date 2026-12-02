@@ -92,6 +92,8 @@
     <string name="action_add_leg">Añadir Tramo…</string>
     <string name="action_add_splay">Añadir Radial…</string>
     <string name="action_undo_last_leg">Deshacer última lectura</string>
+    <string name="action_flip_last_line">Invertir última línea</string>
+    <string name="tools_flip_last_line_none">No hay ninguna línea con tipo que invertir</string>
     <string name="action_find_station">Buscar Estación…</string>
     <string name="action_link_to_existing_survey">Enlazar a una Topografía Existente</string>
     <string name="action_system_log">Registro del Sistema</string>
@@ -209,6 +211,13 @@
     <string name="line_type_slope">Pendiente</string>
     <string name="line_type_rock_border">Contorno de bloque</string>
     <string name="line_type_rock_edge">Arista de bloque</string>
+    <string name="area_type_water">Agua</string>
+    <string name="area_type_sump">Sifón</string>
+    <string name="area_type_sand">Arena</string>
+    <string name="area_type_clay">Arcilla</string>
+    <string name="area_type_pebbles">Cantos rodados</string>
+    <string name="area_type_debris">Derrubios</string>
+    <string name="area_type_blocks">Bloques</string>
     <string name="sketch_menu_delete_last_leg">Deshacer Última Lectura</string>
     <string name="sketch_menu_centre_view">Centrar en Activa</string>
     <string name="sketch_menu_auto_recentre">Auto-Centrado</string>
@@ -218,6 +227,7 @@
     <string name="sketch_menu_show_compass">Brújula</string>
     <string name="sketch_menu_blue_water">Agua azul auto</string>
     <string name="sketch_menu_brown_mud">Barro marrón auto</string>
+    <string name="sketch_menu_clip_to_walls">Recortar a Paredes</string>
     <string name="sketch_menu_snap_to_lines">Ajustar a Líneas</string>
     <string name="sketch_menu_auto_orientation">Auto-Orientación</string>
     <string name="sketch_menu_pinch_to_zoom">Zoom por pellizco</string>
@@ -233,6 +243,7 @@
     <string name="sketch_symbol_orientation_education">Arrastrar para establecer la dirección del símbolo</string>
     <string name="sketch_move_detail_instruction">Arrastrar para reposicionar</string>
     <string name="sketch_resize_detail_instruction">Arrastrar para redimensionar</string>
+    <string name="sketch_reshape_line_instruction">Arrastrar desde la línea para curvarla</string>
     <string name="sketch_text_hint">Introducir texto</string>
 
     <!-- Table view -->
@@ -246,7 +257,7 @@
     <string name="manual_add_splay_title">Añadir Radial</string>
     <string name="manual_edit_leg_title">Editar Tramo</string>
     <string name="manual_edit_splay_title">Editar Radial</string>
-    <string name="manual_edit_distance">Distancia (m)</string>
+    <string name="manual_edit_distance">Distancia (%1$s)</string>
     <string name="manual_edit_distance_error">Distancia incorrecta</string>
     <string name="manual_edit_azimuth">Azimut (&#176;)</string>
     <string name="manual_edit_azimuth_error">Azimut incorrecto</string>
@@ -256,10 +267,10 @@
     <string name="sec">Seg</string>
     <string name="manual_edit_inclination">Inclinación (&#176;)</string>
     <string name="manual_edit_inclination_error">Inclinación incorrecta</string>
-    <string name="manual_edit_left">Izquierda (m)</string>
-    <string name="manual_edit_right">Derecha (m)</string>
-    <string name="manual_edit_up">Arriba (m)</string>
-    <string name="manual_edit_down">Abajo (m)</string>
+    <string name="manual_edit_left">Izquierda (%1$s)</string>
+    <string name="manual_edit_right">Derecha (%1$s)</string>
+    <string name="manual_edit_up">Arriba (%1$s)</string>
+    <string name="manual_edit_down">Abajo (%1$s)</string>
     <string name="manual_edit_from_station">Desde estación</string>
     <string name="manual_edit_from_station_error">Estación de origen no válida</string>
     <string name="manual_edit_to_station">Hasta estación</string>
@@ -515,13 +526,13 @@
     <string name="stats_title_this_survey">Topografía Actual</string>
     <string name="stats_title_linked_surveys">Todas las Topografías Enlazadas</string>
     <string name="stats_number_linked_surveys">Número de Topografías</string>
-    <string name="stats_length">Longitud (m)</string>
-    <string name="stats_vertical_range">Rango Vertical (m)</string>
+    <string name="stats_length">Longitud (%1$s)</string>
+    <string name="stats_vertical_range">Rango Vertical (%1$s)</string>
     <string name="stats_number_stations">Número de Estaciones</string>
     <string name="stats_number_legs">Número de Tramos</string>
     <string name="stats_number_splays">Número de Radiales</string>
-    <string name="stats_longest_leg">Tramo Más Largo (m)</string>
-    <string name="stats_shortest_leg">Tramo Más Corto (m)</string>
+    <string name="stats_longest_leg">Tramo Más Largo (%1$s)</string>
+    <string name="stats_shortest_leg">Tramo Más Corto (%1$s)</string>
     <string name="settings_survey_title">Ajustes de topografía</string>
     <string name="settings_survey_plan_cross_section_scale">Escala de secciones (Planta)</string>
     <string name="settings_survey_elevation_cross_section_scale">Escala de secciones (Alzado)</string>
@@ -530,7 +541,7 @@
     <string name="settings_general_title">General</string>
     <string name="settings_general_summary">Tema, orientación, vibración</string>
     <string name="settings_theme_title">Tema</string>
-    <string name="settings_theme_summary">¿Unirse al lado oscuro? (¡Reinicia la aplicación, así que guarda tu topografía antes de cambiar!)</string>
+    <string name="settings_theme_summary">¿Unirse al lado oscuro?</string>
     <string-array name="settings_theme_entries">
         <item>Predeterminado del sistema</item>
         <item>Claro</item>
@@ -542,6 +553,12 @@
         <item>Predeterminado del sistema</item>
         <item>Forzar Vertical</item>
         <item>Forzar Horizontal</item>
+    </string-array>
+    <string name="settings_length_unit_title">Unidades de longitud</string>
+    <string name="settings_length_unit_summary">Unidades para mostrar e introducir distancias. Las topografías siempre se guardan en metros</string>
+    <string-array name="settings_length_unit_entries">
+        <item>Metros</item>
+        <item>Pies</item>
     </string-array>
     <string-array name="settings_calibration_algorithm_entries">
         <item>Auto</item>
@@ -603,6 +620,8 @@
     <string name="settings_survey_text_tool_font_size_summary">Qué tan grande dibujar inicialmente el texto colocado manualmente (sp)</string>
     <string name="settings_survey_symbol_size_title">Tamaño de símbolos de topografía</string>
     <string name="settings_survey_symbol_size_summary">Qué tan grandes dibujar inicialmente los símbolos (dp)</string>
+    <string name="settings_survey_line_ornament_size_title">Tamaño de los adornos de línea</string>
+    <string name="settings_survey_line_ornament_size_summary">Tamaño inicial de las marcas y guiones en las líneas de pared, pozo y chimenea (dp)</string>
     <string name="settings_leg_width_title">Grosor de línea de tramo</string>
     <string name="settings_leg_width_summary">Qué tan gruesas dibujar las líneas de tramos (dp)</string>
     <string name="settings_sketch_line_width_title">Grosor de línea de boceto</string>
@@ -674,6 +693,14 @@
     <string name="settings_export_svg_copyright_summary">El copyright y la licencia siempre se guardan en el archivo; esto también muestra una línea de crédito en la leyenda</string>
     <string name="settings_export_therion_symbols_title">Símbolos de exportación Therion</string>
     <string name="settings_export_therion_symbols_summary">Incluir símbolos en el archivo th2</string>
+    <string name="settings_export_therion_lines_title">Exportar líneas con tipo como líneas de Therion</string>
+    <string name="settings_export_therion_lines_summary">Incluir las líneas con tipo (pared, pozo, etc.) como comandos line de Therion al exportar</string>
+    <string name="settings_export_therion_line_shape_summary">Forma de las líneas con tipo en el archivo th2</string>
+    <string name="therion_export_line_shape">Forma de línea</string>
+    <string name="therion_export_line_shape_bezier">Curvas de Bézier</string>
+    <string name="therion_export_line_shape_straight">Segmentos rectos</string>
+    <string name="settings_export_therion_areas_title">Exportar áreas como áreas de Therion</string>
+    <string name="settings_export_therion_areas_summary">Incluir las áreas del croquis (agua, arena, etc.) en el archivo th2 como comandos area de Therion</string>
     <string name="settings_export_therion_text_title">Texto de exportación Therion</string>
     <string name="settings_export_therion_text_summary">Incluir texto en el archivo th2</string>
     <string name="settings_export_folder_name_title">Nombre de carpeta de exportación</string>
@@ -706,6 +733,8 @@
     <string name="therion_export_stations_in_plan">Añadir estaciones al primer scrap de planta</string>
     <string name="therion_export_stations_in_ee">Añadir estaciones al primer scrap de desarrollo</string>
     <string name="svg_export_dialog_title">Opciones de exportación SVG</string>
+    <string name="sketch_open_linked_survey_title">¿Abrir %1$s?</string>
+    <string name="sketch_open_linked_survey_confirm">Abrir</string>
     <string name="settings_developer_title">Desarrollador</string>
     <string name="settings_developer_summary">Opciones de depuración</string>
     <string name="settings_key_developer_mode_title">Modo desarrollador</string>
@@ -804,6 +833,7 @@
     <string name="menu_reverse">Invertir</string>
     <string name="menu_line">Línea</string>
     <string name="menu_flip_line">Invertir</string>
+    <string name="menu_reshape_line">Remodelar</string>
     <string name="menu_line_type">Tipo de línea</string>
     <string name="menu_area">Área</string>
     <string name="menu_area_type">Tipo de área</string>

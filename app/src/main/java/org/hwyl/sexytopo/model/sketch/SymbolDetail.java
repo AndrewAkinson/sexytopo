@@ -3,7 +3,7 @@ package org.hwyl.sexytopo.model.sketch;
 import android.graphics.drawable.Drawable;
 import org.hwyl.sexytopo.model.geometry.Coord2D;
 
-public class SymbolDetail extends SinglePositionDetail implements AutoScalableDetail {
+public class SymbolDetail extends PointDetail implements AutoScalableDetail {
 
     private final Symbol symbol;
     private final float size;
@@ -46,6 +46,14 @@ public class SymbolDetail extends SinglePositionDetail implements AutoScalableDe
     public SymbolDetail translate(Coord2D translation) {
         return new SymbolDetail(
                 getPosition().plus(translation), getSymbol(), getColour(), getSize(), getAngle());
+    }
+
+    /** A symbol that points somewhere is turned as well as moved. */
+    @Override
+    public SymbolDetail rotate(float degrees) {
+        float newAngle = symbol.isDirectional() ? (getAngle() + degrees) % 360 : getAngle();
+        return new SymbolDetail(
+                getPosition().rotate(degrees), getSymbol(), getColour(), getSize(), newAngle);
     }
 
     @Override

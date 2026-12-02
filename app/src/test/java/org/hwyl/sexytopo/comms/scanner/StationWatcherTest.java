@@ -3,7 +3,7 @@ package org.hwyl.sexytopo.comms.scanner;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.hwyl.sexytopo.control.util.SurveyUpdater;
+import org.hwyl.sexytopo.control.survey.SurveyUpdater;
 import org.hwyl.sexytopo.model.survey.Leg;
 import org.hwyl.sexytopo.model.survey.Survey;
 import org.hwyl.sexytopo.testutils.BasicTestSurveyCreator;

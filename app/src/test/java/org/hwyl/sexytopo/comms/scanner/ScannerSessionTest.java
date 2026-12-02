@@ -66,7 +66,7 @@ public class ScannerSessionTest {
     }
 
     private static float firstX(CrossSectionDetail detail) {
-        return detail.getSketch().getPathDetails().get(0).getPath().get(0).x;
+        return detail.getSketch().getLineDetails().get(0).getPath().get(0).x;
     }
 
     @Test

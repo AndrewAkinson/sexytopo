@@ -75,9 +75,9 @@ import org.hwyl.sexytopo.control.io.translation.Exporter;
 import org.hwyl.sexytopo.control.io.translation.ImportCallback;
 import org.hwyl.sexytopo.control.io.translation.ImportManager;
 import org.hwyl.sexytopo.control.io.translation.SelectableExporters;
+import org.hwyl.sexytopo.control.preferences.GeneralPreferences;
+import org.hwyl.sexytopo.control.preferences.InputMode;
 import org.hwyl.sexytopo.control.table.LegDialogs;
-import org.hwyl.sexytopo.control.util.GeneralPreferences;
-import org.hwyl.sexytopo.control.util.InputMode;
 import org.hwyl.sexytopo.model.sketch.Sketch;
 import org.hwyl.sexytopo.model.survey.Station;
 import org.hwyl.sexytopo.model.survey.Survey;
@@ -265,6 +265,10 @@ public abstract class SexyTopoActivity extends AppCompatActivity {
         boolean isDevMenuVisible = GeneralPreferences.isDevModeOn();
         MenuItem devMenu = menu.findItem(R.id.action_dev_menu);
         devMenu.setVisible(isDevMenuVisible);
+        MenuItem debugModeItem = menu.findItem(R.id.action_debug_mode);
+        if (debugModeItem != null) {
+            debugModeItem.setChecked(debugMode);
+        }
 
         // update Fullscreen menu item checked state
         MenuItem fullscreenItem = menu.findItem(R.id.action_fullscreen);

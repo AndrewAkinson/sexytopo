@@ -5,8 +5,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
-import org.hwyl.sexytopo.control.util.PolygonUtils;
-import org.hwyl.sexytopo.control.util.Space2DUtils;
+import org.hwyl.sexytopo.control.geometry.PolygonUtils;
+import org.hwyl.sexytopo.control.geometry.Space2DUtils;
 import org.hwyl.sexytopo.model.geometry.Coord2D;
 
 /**
@@ -136,6 +136,11 @@ public final class AreaDetail extends SketchDetail {
     @Override
     public AreaDetail scale(float scale) {
         return transform(point -> point.scale(scale));
+    }
+
+    @Override
+    public AreaDetail rotate(float degrees) {
+        return transform(point -> point.rotate(degrees));
     }
 
     private AreaDetail transform(UnaryOperator<Coord2D> operator) {

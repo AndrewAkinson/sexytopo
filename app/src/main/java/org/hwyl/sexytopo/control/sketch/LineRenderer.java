@@ -14,12 +14,13 @@ import java.util.List;
 import java.util.Map;
 import org.hwyl.sexytopo.R;
 import org.hwyl.sexytopo.control.SexyTopo;
-import org.hwyl.sexytopo.control.util.GeneralPreferences;
+import org.hwyl.sexytopo.control.preferences.GeneralPreferences;
 import org.hwyl.sexytopo.model.geometry.Coord2D;
 import org.hwyl.sexytopo.model.sketch.Colour;
+import org.hwyl.sexytopo.model.sketch.LineDetail;
 import org.hwyl.sexytopo.model.sketch.LineType;
-import org.hwyl.sexytopo.model.sketch.PathDetail;
 import org.hwyl.sexytopo.model.sketch.Sketch;
+import org.hwyl.sexytopo.model.sketch.SketchDetail;
 
 /**
  * Draws a sketch's lines. Plain freehand lines are batched for speed; typed lines are drawn one by
@@ -45,6 +46,8 @@ class LineRenderer {
     private final Map<LineType, Paint> lineTypePaints = new EnumMap<>(LineType.class);
     private final Map<LineType, Float> lineTypePaintOrnamentSizePixels =
             new EnumMap<>(LineType.class);
+    // the points of each line in debug mode: plain fill, as a typed line's paint has ornamentation
+    private final Paint debugPointPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     // one paint per layer of wall rock-side shading
     private final Paint[] wallRockSidePaints = createWallRockSidePaints();
     private float wallRockSidePaintsOrnamentSizePixels = -1;
@@ -95,32 +98,34 @@ class LineRenderer {
             Sketch sketch,
             int alpha,
             boolean isDarkModeActive,
-            boolean isDebugMode) {
+            boolean isDebugMode,
+            SketchDetail hidden) {
         Colour lastColour = Colour.BLACK;
 
         drawPaint.setColor(lastColour.intValue);
         drawPaint.setAlpha(alpha);
 
-        for (PathDetail pathDetail : sketch.getPathDetails()) {
+        for (LineDetail lineDetail : sketch.getLineDetails()) {
 
-            if (!viewport.couldBeVisible(pathDetail)) {
+            if (lineDetail == hidden || !viewport.couldBeVisible(lineDetail)) {
                 continue;
             }
 
-            if (pathDetail.getLineType() != LineType.SKETCH) {
+            if (lineDetail.getLineType() != LineType.SKETCH) {
                 drawTypedPath(
                         canvas,
-                        pathDetail,
+                        lineDetail,
                         alpha,
                         isDarkModeActive,
-                        isFinishedWall(sketch, pathDetail));
+                        isFinishedWall(sketch, lineDetail),
+                        isDebugMode);
                 continue;
             }
 
             // Avoiding constantly updating the paint colour saves approx. 10% of sketch draw time.
-            // Ideally getPathDetails() would return the paths in colour order but HashSets
+            // Ideally getLineDetails() would return the lines in colour order but HashSets
             // are unordered collections
-            Colour drawColour = pathDetail.getDrawColour(isDarkModeActive);
+            Colour drawColour = lineDetail.getDrawColour(isDarkModeActive);
             if (drawColour != lastColour) {
                 lastColour = drawColour;
                 // setColor replaces the alpha too, so a faded sketch has to be faded again
@@ -128,7 +133,7 @@ class LineRenderer {
                 drawPaint.setAlpha(alpha);
             }
 
-            int pointValues = toPointsOnScreen(pathDetail.getPath());
+            int pointValues = toPointsOnScreen(lineDetail.getPath());
             float[] points = pointsScratch;
 
             // four values (the start and end x and y) for each segment between points
@@ -148,11 +153,38 @@ class LineRenderer {
             canvas.drawLines(lines, 0, lineIndex, drawPaint);
 
             if (isDebugMode) {
-                for (int i = 0; i < pointValues; i += 2) {
-                    canvas.drawCircle(points[i], points[i + 1], 3, drawPaint);
-                }
+                drawDebugPoints(canvas, pointValues, drawPaint);
             }
         }
+    }
+
+    /**
+     * Draws a single line on its own, such as one being reshaped, with its ornamentation and any
+     * rock-side shading.
+     */
+    void drawLine(Canvas canvas, LineDetail lineDetail, int alpha, boolean isDarkModeActive) {
+        if (lineDetail.getLineType() != LineType.SKETCH) {
+            drawTypedPath(
+                    canvas,
+                    lineDetail,
+                    alpha,
+                    isDarkModeActive,
+                    lineDetail.getLineType().isWall(),
+                    false);
+            return;
+        }
+        drawPaint.setColor(lineDetail.getDrawColour(isDarkModeActive).intValue);
+        drawPaint.setAlpha(alpha);
+        int pointValues = toPointsOnScreen(lineDetail.getPath());
+        float[] points = pointsScratch;
+        typedPathScratch.rewind();
+        if (pointValues > 0) {
+            typedPathScratch.moveTo(points[0], points[1]);
+        }
+        for (int i = 2; i < pointValues; i += 2) {
+            typedPathScratch.lineTo(points[i], points[i + 1]);
+        }
+        canvas.drawPath(typedPathScratch, drawPaint);
     }
 
     /**
@@ -161,15 +193,16 @@ class LineRenderer {
      */
     private void drawTypedPath(
             Canvas canvas,
-            PathDetail pathDetail,
+            LineDetail lineDetail,
             int alpha,
             boolean isDarkModeActive,
-            boolean shadeRockSide) {
-        Paint paint = getLineTypePaint(pathDetail.getLineType(), viewport.getPatternScale());
-        paint.setColor(pathDetail.getDrawColour(isDarkModeActive).intValue);
+            boolean shadeRockSide,
+            boolean isDebugMode) {
+        Paint paint = getLineTypePaint(lineDetail.getLineType(), viewport.getPatternScale());
+        paint.setColor(lineDetail.getDrawColour(isDarkModeActive).intValue);
         paint.setAlpha(alpha);
 
-        int pointValues = toPointsOnScreen(pathDetail.getPath());
+        int pointValues = toPointsOnScreen(lineDetail.getPath());
         float[] points = pointsScratch;
 
         typedPathScratch.rewind();
@@ -183,6 +216,23 @@ class LineRenderer {
             drawRockSide(canvas, typedPathScratch, paint.getColor(), alpha);
         }
         canvas.drawPath(typedPathScratch, paint);
+
+        if (isDebugMode) {
+            drawDebugPoints(canvas, pointValues, paint);
+        }
+    }
+
+    /**
+     * Marks each of the points in pointsScratch (the first pointValues values) with a dot in the
+     * line's colour, twice the line's width across so it stands out from the line.
+     */
+    private void drawDebugPoints(Canvas canvas, int pointValues, Paint linePaint) {
+        debugPointPaint.setColor(linePaint.getColor());
+        float radius = linePaint.getStrokeWidth();
+        float[] points = pointsScratch;
+        for (int i = 0; i < pointValues; i += 2) {
+            canvas.drawCircle(points[i], points[i + 1], radius, debugPointPaint);
+        }
     }
 
     /**
@@ -244,8 +294,8 @@ class LineRenderer {
      * progress (its orientation isn't decided until the stroke finishes). Ticked types need no
      * shading — their ornamentation already shows their orientation.
      */
-    private static boolean isFinishedWall(Sketch sketch, PathDetail pathDetail) {
-        return pathDetail.getLineType().isWall() && pathDetail != sketch.getActivePath();
+    private static boolean isFinishedWall(Sketch sketch, LineDetail lineDetail) {
+        return lineDetail.getLineType().isWall() && lineDetail != sketch.getActivePath();
     }
 
     private float getOrnamentSizePixels(float patternScale) {

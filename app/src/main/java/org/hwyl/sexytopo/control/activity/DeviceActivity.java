@@ -31,7 +31,7 @@ import org.hwyl.sexytopo.comms.scanner.ScannerService;
 import org.hwyl.sexytopo.comms.scanner.ScannerType;
 import org.hwyl.sexytopo.comms.scanner.TestScannerConnection;
 import org.hwyl.sexytopo.control.Log;
-import org.hwyl.sexytopo.control.util.GeneralPreferences;
+import org.hwyl.sexytopo.control.preferences.GeneralPreferences;
 import org.hwyl.sexytopo.control.util.LogUpdateReceiver;
 
 public class DeviceActivity extends SexyTopoActivity {

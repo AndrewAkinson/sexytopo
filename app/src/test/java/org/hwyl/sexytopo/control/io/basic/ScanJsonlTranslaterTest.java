@@ -3,7 +3,7 @@ package org.hwyl.sexytopo.control.io.basic;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
-import org.hwyl.sexytopo.control.util.SurveyUpdater;
+import org.hwyl.sexytopo.control.survey.SurveyUpdater;
 import org.hwyl.sexytopo.model.scan.SectionScan;
 import org.hwyl.sexytopo.model.scan.SurveyScans;
 import org.hwyl.sexytopo.model.survey.Station;

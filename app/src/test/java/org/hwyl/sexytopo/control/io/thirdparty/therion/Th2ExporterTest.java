@@ -17,8 +17,8 @@ import org.hwyl.sexytopo.model.sketch.AreaDetail;
 import org.hwyl.sexytopo.model.sketch.AreaType;
 import org.hwyl.sexytopo.model.sketch.Colour;
 import org.hwyl.sexytopo.model.sketch.CrossSection;
+import org.hwyl.sexytopo.model.sketch.LineDetail;
 import org.hwyl.sexytopo.model.sketch.LineType;
-import org.hwyl.sexytopo.model.sketch.PathDetail;
 import org.hwyl.sexytopo.model.survey.Survey;
 import org.hwyl.sexytopo.model.survey.Trip;
 import org.hwyl.sexytopo.testutils.BasicTestSurveyCreator;
@@ -103,10 +103,10 @@ public class Th2ExporterTest {
 
         List<Coord2D> wallPoints = Arrays.asList(new Coord2D(1, 1), new Coord2D(4, 2));
         List<Coord2D> generalPoints = Arrays.asList(new Coord2D(6, 7), new Coord2D(8, 9));
-        List<PathDetail> pathDetails = new ArrayList<>();
-        pathDetails.add(new PathDetail(new ArrayList<>(wallPoints), Colour.BLACK, LineType.WALL));
-        pathDetails.add(new PathDetail(new ArrayList<>(generalPoints), Colour.BLACK));
-        survey.getPlanSketch().setPathDetails(pathDetails);
+        List<LineDetail> lineDetails = new ArrayList<>();
+        lineDetails.add(new LineDetail(new ArrayList<>(wallPoints), Colour.BLACK, LineType.WALL));
+        lineDetails.add(new LineDetail(new ArrayList<>(generalPoints), Colour.BLACK));
+        survey.getPlanSketch().setLineDetails(lineDetails);
 
         float scale = TherionExporter.getScale();
         Projection2D projection = Projection2D.PLAN;
@@ -128,9 +128,9 @@ public class Th2ExporterTest {
 
         List<Coord2D> slopePoints =
                 Arrays.asList(new Coord2D(1, 1), new Coord2D(4, 2), new Coord2D(6, 2));
-        List<PathDetail> pathDetails = new ArrayList<>();
-        pathDetails.add(new PathDetail(new ArrayList<>(slopePoints), Colour.BLACK, LineType.SLOPE));
-        survey.getPlanSketch().setPathDetails(pathDetails);
+        List<LineDetail> lineDetails = new ArrayList<>();
+        lineDetails.add(new LineDetail(new ArrayList<>(slopePoints), Colour.BLACK, LineType.SLOPE));
+        survey.getPlanSketch().setLineDetails(lineDetails);
 
         float scale = TherionExporter.getScale();
         Projection2D projection = Projection2D.PLAN;
@@ -187,6 +187,97 @@ public class Th2ExporterTest {
         Assert.assertTrue(th2.contains("line border:invisible -id water1 -close on"));
         Assert.assertTrue(th2.contains("line border:invisible -id water1b -close on"));
         Assert.assertTrue(th2.contains("area water\n  water1\n  water1b\nendarea"));
+    }
+
+    @Test
+    public void testAreaOutlineRunsAnticlockwiseWhicheverWayItWasDrawn() {
+        List<Coord2D> anticlockwise =
+                Arrays.asList(
+                        new Coord2D(0, 0), new Coord2D(4, 0), new Coord2D(4, 4), new Coord2D(0, 4));
+        List<Coord2D> clockwise = new ArrayList<>(anticlockwise);
+        Collections.reverse(clockwise);
+
+        for (List<Coord2D> outline : Arrays.asList(anticlockwise, clockwise)) {
+            Survey survey = BasicTestSurveyCreator.createStraightNorth();
+            survey.getPlanSketch()
+                    .setAreaDetails(
+                            Collections.singletonList(
+                                    new AreaDetail(outline, AreaType.CLAY, Colour.BROWN)));
+            String th2 = export(survey, Projection2D.PLAN);
+
+            Assert.assertTrue(getSignedArea(getBorderPoints(th2, "clay1")) > 0);
+        }
+    }
+
+    @Test
+    public void testAreaHoleRunsClockwiseWhicheverWayItWasDrawn() {
+        List<Coord2D> outline =
+                Arrays.asList(
+                        new Coord2D(0, 0), new Coord2D(4, 0), new Coord2D(4, 4), new Coord2D(0, 4));
+        List<Coord2D> anticlockwise =
+                Arrays.asList(
+                        new Coord2D(1, 1), new Coord2D(3, 1), new Coord2D(3, 3), new Coord2D(1, 3));
+        List<Coord2D> clockwise = new ArrayList<>(anticlockwise);
+        Collections.reverse(clockwise);
+
+        for (List<Coord2D> hole : Arrays.asList(anticlockwise, clockwise)) {
+            Survey survey = BasicTestSurveyCreator.createStraightNorth();
+            survey.getPlanSketch()
+                    .setAreaDetails(
+                            Collections.singletonList(
+                                    new AreaDetail(
+                                            outline,
+                                            Collections.singletonList(hole),
+                                            AreaType.WATER,
+                                            Colour.BLUE)));
+            String th2 = export(survey, Projection2D.PLAN);
+
+            Assert.assertTrue(getSignedArea(getBorderPoints(th2, "water1b")) < 0);
+        }
+    }
+
+    @Test
+    public void testReversedAreaBorderKeepsItsStartPoint() {
+        List<Coord2D> outline =
+                Arrays.asList(
+                        new Coord2D(1, 1), new Coord2D(1, 3), new Coord2D(4, 3), new Coord2D(4, 1));
+        Survey survey = BasicTestSurveyCreator.createStraightNorth();
+        survey.getPlanSketch()
+                .setAreaDetails(
+                        Collections.singletonList(
+                                new AreaDetail(outline, AreaType.SAND, Colour.BROWN)));
+        float scale = TherionExporter.getScale();
+
+        List<Coord2D> border = getBorderPoints(export(survey, Projection2D.PLAN), "sand1");
+
+        Coord2D start = new Coord2D(1 * scale, -1 * scale);
+        Assert.assertEquals(start, border.get(0));
+        Assert.assertEquals(start, border.get(border.size() - 1));
+    }
+
+    /** The points of the area border line with the given id, in th2 coordinates. */
+    private static List<Coord2D> getBorderPoints(String th2, String id) {
+        String start = "line border:invisible -id " + id + " -close on\n";
+        int from = th2.indexOf(start);
+        Assert.assertTrue(from >= 0);
+        String body = th2.substring(from + start.length(), th2.indexOf("endline", from));
+        List<Coord2D> points = new ArrayList<>();
+        for (String row : body.trim().split("\n")) {
+            String[] numbers = row.trim().split(" ");
+            points.add(new Coord2D(Float.parseFloat(numbers[0]), Float.parseFloat(numbers[1])));
+        }
+        return points;
+    }
+
+    /** Positive if the loop runs anticlockwise, with y up. */
+    private static double getSignedArea(List<Coord2D> loop) {
+        double sum = 0;
+        for (int i = 0; i < loop.size(); i++) {
+            Coord2D a = loop.get(i);
+            Coord2D b = loop.get((i + 1) % loop.size());
+            sum += a.x * b.y - b.x * a.y;
+        }
+        return sum / 2;
     }
 
     @Test

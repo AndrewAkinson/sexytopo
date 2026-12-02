@@ -1,5 +1,6 @@
 package org.hwyl.sexytopo.comms.scanner;
 
+import org.hwyl.sexytopo.control.io.basic.ScanJsonlTranslater;
 import org.hwyl.sexytopo.control.io.basic.SketchJsonTranslater;
 import org.hwyl.sexytopo.model.geometry.Coord2D;
 import org.hwyl.sexytopo.model.sketch.CrossSection;
@@ -99,6 +100,16 @@ public class ScannerSessionTest {
                     survey.getScans().get(detail.getCrossSection().getStation()).getScanName());
             Assert.assertFalse(what, survey.isSaved());
         }
+    }
+
+    @Test
+    public void testPlacedScanDropsItsLineFromADeletedStation() throws Exception {
+        Survey survey = BasicTestSurveyCreator.createStraightNorth();
+        survey.setScans(ScanJsonlTranslater.toScans(survey, scan("b1", "27") + "\n"));
+        new ScannerSession(survey, false).onSection(section(scan("b1", "2"), null, 0));
+        String[] written = ScanJsonlTranslater.toText(survey.getScans()).split("\n");
+        Assert.assertEquals(1, written.length);
+        Assert.assertEquals("2", new JSONObject(written[0]).getString("station"));
     }
 
     @Test

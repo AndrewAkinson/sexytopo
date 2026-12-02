@@ -30,6 +30,9 @@ public class ScanJsonlTranslaterTest {
             "{\"format\":\"XScan scan 1\",\"scan\":\"b0009-002\",\"station\":\"2\",\"points\":[]}";
     private static final String UNKNOWN_STATION =
             "{\"format\":\"XScan scan 1\",\"scan\":\"b5\",\"station\":\"99\",\"points\":[]}";
+    // FULL's scan, last on a station since deleted
+    private static final String FULL_ON_DELETED =
+            "{\"format\":\"XScan scan 1\",\"scan\":\"b0004-001\",\"station\":\"27\",\"points\":[]}";
     private static final String UNKNOWN_FORMAT =
             "{\"format\":\"XScan scan 2\",\"scan\":\"b3\",\"station\":\"4\",\"points\":[]}";
     private static final String NO_STATION =
@@ -54,6 +57,24 @@ public class ScanJsonlTranslaterTest {
                 "last line wins, the replaced one kept"
             },
             {UNKNOWN_STATION, new String[] {}, new String[] {UNKNOWN_STATION}, "unknown station"},
+            {
+                lines(FULL_ON_DELETED, FULL),
+                new String[] {"2", "b0004-001"},
+                new String[] {},
+                "a scan on a station drops its earlier line"
+            },
+            {
+                lines(FULL, FULL_ON_DELETED),
+                new String[] {"2", "b0004-001"},
+                new String[] {},
+                "a scan on a station drops its later line"
+            },
+            {
+                lines(FULL, FULL),
+                new String[] {"2", "b0004-001"},
+                new String[] {},
+                "the same scan twice on a station"
+            },
             {UNKNOWN_FORMAT, new String[] {}, new String[] {UNKNOWN_FORMAT}, "unknown format"},
             {NO_STATION, new String[] {}, new String[] {NO_STATION}, "no station"},
             {BAD_JSON, new String[] {}, new String[] {BAD_JSON}, "bad JSON"},

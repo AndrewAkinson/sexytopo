@@ -33,7 +33,8 @@ public class ScanJsonlTranslater {
 
     /**
      * The survey's scans, matched to its stations by name. A line that matches no station, can't be
-     * read, or is replaced by a later line for the same station is kept as it is.
+     * read, or is replaced by a later line for the same station is kept as it is, unless its scan
+     * is on a station.
      */
     public static SurveyScans toScans(Survey survey, String text) {
         SurveyScans scans = new SurveyScans();
@@ -48,17 +49,17 @@ public class ScanJsonlTranslater {
                 SectionScan scan = toScan(json, line);
                 Station station = survey.getStationByName(json.getString(STATION_TAG));
                 if (station == null) {
-                    scans.addUnmatchedLine(line);
+                    scans.addUnmatchedLine(line, scan.getScanName());
                     continue;
                 }
                 // the last line for a station is its latest scan
                 SectionScan replaced = scans.put(station, scan);
                 if (replaced != null) {
-                    scans.addUnmatchedLine(replaced.getSource());
+                    scans.addUnmatchedLine(replaced.getSource(), replaced.getScanName());
                 }
             } catch (JSONException | IllegalArgumentException e) {
                 Log.e(R.string.file_load_scan_line_error, i + 1, e.getMessage());
-                scans.addUnmatchedLine(line);
+                scans.addUnmatchedLine(line, null);
             }
         }
         return scans;

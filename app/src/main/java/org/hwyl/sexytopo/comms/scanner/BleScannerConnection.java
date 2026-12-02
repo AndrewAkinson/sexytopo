@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothGatt;
 import android.bluetooth.BluetoothGattCharacteristic;
 import android.bluetooth.BluetoothGattService;
 import androidx.annotation.NonNull;
+import java.util.Arrays;
 import java.util.UUID;
 import no.nordicsemi.android.ble.BleManager;
 import no.nordicsemi.android.ble.observer.ConnectionObserver;
@@ -14,7 +15,8 @@ import org.hwyl.sexytopo.control.Log;
 
 /**
  * The scanner over Bluetooth LE, in the Nordic UART Service layout (CrossSectionScanner
- * docs/LINK.md). Frames are split to the MTU by the Nordic library, and joined again by the link.
+ * docs/LINK.md). Frames are split to the MTU, at most 512 bytes a write, and joined again by the
+ * link.
  */
 public class BleScannerConnection implements ScannerConnection, ConnectionObserver {
 
@@ -24,6 +26,8 @@ public class BleScannerConnection implements ScannerConnection, ConnectionObserv
     private static final UUID TX_UUID = UUID.fromString("6e400003-b5a3-f393-e0a9-e50e24dcca9e");
 
     private static final int MTU = 517;
+    // the most an attribute value may hold, Android 16 drops longer ones
+    static final int MAX_VALUE = 512;
     private static final int CONNECT_TIMEOUT_MS = 10000;
 
     private final ScannerService service;
@@ -107,6 +111,16 @@ public class BleScannerConnection implements ScannerConnection, ConnectionObserv
         }
     }
 
+    /** Part index of a frame, no more than maxLength or MAX_VALUE bytes, null after the last. */
+    static byte[] chunk(byte[] message, int index, int maxLength) {
+        int size = Math.min(maxLength, MAX_VALUE);
+        int start = index * size;
+        if (message == null || start >= message.length) {
+            return null;
+        }
+        return Arrays.copyOfRange(message, start, Math.min(start + size, message.length));
+    }
+
     private class Manager extends BleManager {
 
         private BluetoothGattCharacteristic rx;
@@ -151,7 +165,7 @@ public class BleScannerConnection implements ScannerConnection, ConnectionObserv
                 return;
             }
             writeCharacteristic(rx, frame, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
-                    .split()
+                    .split(BleScannerConnection::chunk)
                     .fail(
                             (device, status) ->
                                     Log.device(

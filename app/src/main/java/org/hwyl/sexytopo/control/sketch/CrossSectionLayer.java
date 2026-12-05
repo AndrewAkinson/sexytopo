@@ -26,8 +26,10 @@ import org.hwyl.sexytopo.control.preferences.SketchPreferences;
 import org.hwyl.sexytopo.model.geometry.Coord2D;
 import org.hwyl.sexytopo.model.geometry.Projection2D;
 import org.hwyl.sexytopo.model.geometry.Space;
+import org.hwyl.sexytopo.model.scan.SectionScan;
 import org.hwyl.sexytopo.model.sketch.CrossSection;
 import org.hwyl.sexytopo.model.sketch.CrossSectionDetail;
+import org.hwyl.sexytopo.model.sketch.SectionReach;
 import org.hwyl.sexytopo.model.sketch.SketchTool;
 import org.hwyl.sexytopo.model.survey.Station;
 import org.hwyl.sexytopo.model.survey.Survey;
@@ -229,6 +231,12 @@ class CrossSectionLayer {
     void startRotating(Station station) {
         CrossSectionDetail detail = state.getSketch().getCrossSectionDetail(station);
         if (detail == null || !detail.getCrossSection().isRotatable()) {
+            return;
+        }
+        // The scanner's IMU measured the direction, so it isn't turned by hand
+        SectionScan scan = state.getSurvey().getScans().get(station);
+        if (scan != null && scan.getHeading() != null) {
+            host.showToast(R.string.sketch_cross_section_direction_from_scanner);
             return;
         }
         beingRotated = detail;
@@ -897,9 +905,13 @@ class CrossSectionLayer {
                 handleRect.bottom + hitPadding);
     }
 
-    /** Draw the indicator at a station showing which way its cross-section faces, if it has one. */
+    /**
+     * Draw the indicator at a station showing which way its cross-section faces, if it has one. A
+     * vertical section in the other projection is marked here too.
+     */
     void drawIndicator(Canvas canvas, Station station, float x, float y, int alpha) {
-        CrossSectionDetail crossSectionDetail = state.getSketch().getCrossSectionDetail(station);
+        CrossSectionDetail crossSectionDetail =
+                state.getSurvey().getCrossSectionToMark(state.getProjectionType(), station);
         if (crossSectionDetail == null) {
             return;
         }
@@ -923,30 +935,61 @@ class CrossSectionLayer {
         path.lineTo(indicator.getArrowInnerX(), indicator.getArrowInnerY());
 
         canvas.drawPath(path, indicatorPaint);
+        canvas.drawLines(indicator.getTicks(), indicatorPaint);
     }
 
     /**
      * The indicator for a cross-section, facing the way it faces or the way it is being turned to.
      * On the plan that is its compass bearing. The elevation has no bearings, so a vertical section
-     * faces left or right on the page and a horizontal one is looked at from above.
+     * faces left or right on the page and a horizontal one is looked at from above. Where the
+     * section's reach shows edge-on, the indicator runs to it.
      */
     private CrossSectionIndicator getIndicator(
             CrossSectionDetail detail, float x, float y, float length) {
         CrossSection crossSection = detail.getCrossSection();
+        Station station = crossSection.getStation();
+        boolean onElevation = state.getProjectionType() == Projection2D.EXTENDED_ELEVATION;
+        float metre = viewport.getScale();
+
         if (!crossSection.isRotatable()) {
-            return CrossSectionIndicator.lookingDown(x, y, length);
+            if (!onElevation) {
+                return CrossSectionIndicator.lookingDown(x, y, length);
+            }
+            // A horizontal section lies north up, so its reach along the page is along the bearing
+            // the elevation runs right at the station
+            double right =
+                    Math.toRadians(
+                            CrossSectioner.getAngleFacingOnElevation(
+                                    state.getSurvey(), station, true));
+            float[] marks =
+                    getReachMarks(detail, (float) Math.sin(right), (float) -Math.cos(right), metre);
+            return CrossSectionIndicator.lookingDown(x, y, length, marks);
         }
 
         float angle =
                 detail == beingRotated && previewAngle != null
                         ? previewAngle
                         : crossSection.getAngle();
-        if (state.getProjectionType() == Projection2D.EXTENDED_ELEVATION) {
+        if (onElevation) {
             boolean facingRight =
-                    CrossSectioner.isFacingRightOnElevation(
-                            state.getSurvey(), crossSection.getStation(), angle);
-            return CrossSectionIndicator.onElevation(x, y, length, facingRight);
+                    CrossSectioner.isFacingRightOnElevation(state.getSurvey(), station, angle);
+            float[] marks = getReachMarks(detail, 0, 1, metre);
+            return CrossSectionIndicator.onElevation(x, y, length, facingRight, marks);
         }
-        return CrossSectionIndicator.atAngle(x, y, length, angle);
+        float[] marks = getReachMarks(detail, 1, 0, metre);
+        return CrossSectionIndicator.atAngle(x, y, length, angle, marks);
+    }
+
+    /** Where the reach marks go along (dx, dy) in the section, in view units. */
+    private float[] getReachMarks(CrossSectionDetail detail, float dx, float dy, float metre) {
+        SectionScan scan =
+                GeneralPreferences.isSectionScannerOn()
+                        ? state.getSurvey().getScans().get(detail.getCrossSection().getStation())
+                        : null;
+        float[] marks = SectionReach.marks(detail.getSketch(), scan, dx, dy);
+        for (int i = 0; i < marks.length; i++) {
+            marks[i] *= metre;
+        }
+        return marks;
     }
 }

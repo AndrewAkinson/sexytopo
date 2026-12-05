@@ -47,15 +47,22 @@ public class SectionScan {
 
     private final String scanName;
     private final Facing facing;
+    private final Float heading;
     private final List<Point> points;
     private final List<Coord2D> pointsInSection;
     private final Received received;
     private final String source;
 
     public SectionScan(
-            String scanName, Facing facing, List<Point> points, Received received, String source) {
+            String scanName,
+            Facing facing,
+            Float heading,
+            List<Point> points,
+            Received received,
+            String source) {
         this.scanName = scanName;
         this.facing = facing;
+        this.heading = heading;
         this.received = received;
         this.source = source;
         this.points = Collections.unmodifiableList(new ArrayList<>(points));
@@ -78,6 +85,14 @@ public class SectionScan {
 
     public Facing getFacing() {
         return facing;
+    }
+
+    /**
+     * The compass bearing the section faces, from the scanner's IMU, or null if it gave none. A
+     * section with a heading keeps it and can't be turned by hand.
+     */
+    public Float getHeading() {
+        return heading;
     }
 
     public List<Point> getPoints() {

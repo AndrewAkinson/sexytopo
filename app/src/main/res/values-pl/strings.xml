@@ -240,6 +240,7 @@
     <string name="sketch_menu_back_measurements">Odwrócone ciągi</string>
     <string name="sketch_position_cross_section_instruction">Wybierz miejsce narysowania przekroju</string>
     <string name="sketch_rotate_cross_section_instruction">Przeciągnij od stacji, aby ustawić kierunek przekroju</string>
+    <string name="sketch_cross_section_direction_from_scanner">Kierunek ustawiony przez skaner</string>
     <string name="sketch_symbol_orientation_education">Przeciągnij, aby ustawić kierunek symbolu</string>
     <string name="sketch_move_detail_instruction">Przeciągnij, aby przenieść</string>
     <string name="sketch_resize_detail_instruction">Przeciągnij, aby zmienić rozmiar</string>

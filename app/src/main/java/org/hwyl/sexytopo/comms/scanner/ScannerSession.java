@@ -44,8 +44,6 @@ public class ScannerSession {
 
     private static final String ORIENTATION_TAG = "orientation";
     private static final String HORIZONTAL = "horizontal";
-    private static final String FACING_TAG = "facing";
-    private static final String FACING_BACK = "back";
 
     // where a new cross-section goes, from its station, as to_sexytopo.py does
     private static final Coord2D NEW_SECTION_OFFSET = new Coord2D(3, 0);
@@ -151,8 +149,9 @@ public class ScannerSession {
             return error(scanName, revision, NO_STATION);
         }
 
+        SectionScan sectionScan;
         try {
-            ScanJsonlTranslater.toScan(scanJson);
+            sectionScan = ScanJsonlTranslater.toScan(scanJson);
         } catch (JSONException | IllegalArgumentException e) {
             return error(scanName, revision, BAD_POINTS);
         }
@@ -182,14 +181,13 @@ public class ScannerSession {
                 HORIZONTAL.equals(scanJson.optString(ORIENTATION_TAG))
                         ? CrossSection.Orientation.HORIZONTAL
                         : CrossSection.Orientation.VERTICAL;
-        boolean facingBack = FACING_BACK.equals(scanJson.optString(FACING_TAG));
-        CrossSectionDetail detail = findSection(station);
+        CrossSectionDetail detail = survey.getCrossSectionDetail(station);
         final Sketch newDrawing = drawing;
 
         Change change =
                 new Change() {
                     public void apply() throws JSONException {
-                        Sketch shown = putDrawing(station, orientation, facingBack, newDrawing);
+                        Sketch shown = putDrawing(station, orientation, sectionScan, newDrawing);
                         Station previous = scans.findStation(scanName);
                         if (previous != null) {
                             SectionScan moved = scans.remove(previous);
@@ -236,7 +234,7 @@ public class ScannerSession {
     public List<Outgoing> changedDrawings() throws JSONException {
         List<Outgoing> changed = new ArrayList<>();
         for (Map.Entry<String, Station> entry : ScannerMessages.scanStations(survey).entrySet()) {
-            Sketch drawing = findSection(entry.getValue()).getSketch();
+            Sketch drawing = survey.getCrossSectionDetail(entry.getValue()).getSketch();
             SectionScan.Received received = survey.getScans().get(entry.getValue()).getReceived();
             String drawingHash = hash(drawing);
             boolean differs =
@@ -295,7 +293,7 @@ public class ScannerSession {
      * been edited here since it came from the scanner.
      */
     private void removeIfUnedited(Station previous, SectionScan moved) throws JSONException {
-        CrossSectionDetail detail = findSection(previous);
+        CrossSectionDetail detail = survey.getCrossSectionDetail(previous);
         if (detail == null) {
             return;
         }
@@ -310,45 +308,53 @@ public class ScannerSession {
     /**
      * Puts the scanner's drawing in the station's cross-section, making the section if there isn't
      * one, and returns the drawing the section then has. A section turned horizontal moves off the
-     * plan to the elevation.
+     * plan to the elevation, and one the scanner gives a new heading is turned to it.
      */
     private Sketch putDrawing(
             Station station,
             CrossSection.Orientation orientation,
-            boolean facingBack,
+            SectionScan scan,
             Sketch drawing) {
-        CrossSectionDetail detail = findSection(station);
+        CrossSectionDetail detail = survey.getCrossSectionDetail(station);
         if (detail == null) {
             Sketch subSketch = drawing == null ? new Sketch() : drawing;
-            addSection(station, orientation, facingBack, subSketch);
+            addSection(station, orientation, scan, subSketch);
             return subSketch;
         }
-        if (drawing == null) {
+        CrossSection section = detail.getCrossSection();
+        boolean sameOrientation = section.getOrientation() == orientation;
+        boolean turned =
+                sameOrientation
+                        && section.isRotatable()
+                        && scan.getHeading() != null
+                        && section.getAngle() != scan.getHeading();
+        if (drawing == null && !turned) {
             return detail.getSketch();
         }
-        if (detail.getCrossSection().getOrientation() == orientation) {
-            detail.setSketch(drawing);
+        Sketch shown = drawing == null ? detail.getSketch() : drawing;
+        if (sameOrientation && !turned) {
+            detail.setSketch(shown);
         } else if (orientation == CrossSection.Orientation.HORIZONTAL
                 && parentOf(detail) == survey.getPlanSketch()) {
             survey.getPlanSketch().deleteDetail(detail);
-            addSection(station, orientation, facingBack, drawing);
+            addSection(station, orientation, scan, shown);
         } else {
             parentOf(detail)
                     .replaceCrossSectionDetail(
                             detail,
                             new CrossSectionDetail(
-                                    newSection(station, orientation, facingBack),
+                                    newSection(station, orientation, scan),
                                     detail.getPosition(),
-                                    drawing));
+                                    shown));
         }
-        return drawing;
+        return shown;
     }
 
     /** A new section beside its station, on the plan or the elevation as set. */
     private void addSection(
             Station station,
             CrossSection.Orientation orientation,
-            boolean facingBack,
+            SectionScan scan,
             Sketch drawing) {
         boolean onElevation =
                 orientation == CrossSection.Orientation.HORIZONTAL || verticalOnElevation;
@@ -358,25 +364,26 @@ public class ScannerSession {
         survey.getSketch(projection)
                 .addCrossSection(
                         new CrossSectionDetail(
-                                newSection(station, orientation, facingBack), position, drawing));
+                                newSection(station, orientation, scan), position, drawing));
     }
 
+    /**
+     * A section for the scan. A vertical one faces the scanner's heading if it gave one, or else
+     * the way the survey goes, turned round if the scan faced back.
+     */
     private CrossSection newSection(
-            Station station, CrossSection.Orientation orientation, boolean facingBack) {
+            Station station, CrossSection.Orientation orientation, SectionScan scan) {
         if (orientation == CrossSection.Orientation.HORIZONTAL) {
             return CrossSection.horizontal(station);
         }
+        if (scan.getHeading() != null) {
+            return new CrossSection(station, scan.getHeading());
+        }
         float angle = CrossSectioner.getAngleOfSection(survey, station);
-        if (facingBack) {
+        if (scan.getFacing() == SectionScan.Facing.BACK) {
             angle = (angle + 180) % 360;
         }
         return new CrossSection(station, angle);
-    }
-
-    /** The station's cross-section in the plan, or else the elevation, or null. */
-    private CrossSectionDetail findSection(Station station) {
-        CrossSectionDetail detail = survey.getPlanSketch().getCrossSectionDetail(station);
-        return detail != null ? detail : survey.getElevationSketch().getCrossSectionDetail(station);
     }
 
     private Sketch parentOf(CrossSectionDetail detail) {

@@ -113,6 +113,45 @@ public class ScannerSessionTest {
     }
 
     @Test
+    public void testSectionFacesTheScannersHeading() throws Exception {
+        // heading, facing, expected angle
+        Object[][] cases = {
+            {100.0, "on", 100f},
+            {100.0, "back", 100f},
+            {-10.0, "on", 350f},
+            {370.0, "on", 10f},
+            {null, "back", 180f},
+        };
+        for (Object[] c : cases) {
+            Survey survey = BasicTestSurveyCreator.createStraightNorth();
+            JSONObject scan = scan("b1", "2").put("facing", c[1]).putOpt("heading", c[0]);
+            new ScannerSession(survey, false).onSection(section(scan, drawing(1, 2), 0));
+            String what = "heading " + c[0] + " facing " + c[1];
+            Assert.assertEquals(
+                    what,
+                    (float) c[2],
+                    sectionAt(survey, "2").getCrossSection().getAngle(),
+                    0.001f);
+            Assert.assertEquals(
+                    what,
+                    c[0] == null,
+                    survey.getScans().get(survey.getStationByName("2")).getHeading() == null);
+        }
+    }
+
+    @Test
+    public void testNewHeadingTurnsTheSectionInPlace() throws Exception {
+        Survey survey = BasicTestSurveyCreator.createStraightNorth();
+        ScannerSession session = new ScannerSession(survey, false);
+        session.onSection(section(scan("b1", "2"), drawing(1, 2), 0));
+        session.onSection(section(scan("b1", "2").put("heading", 45), null, 1));
+        CrossSectionDetail detail = sectionAt(survey, "2");
+        Assert.assertEquals(45f, detail.getCrossSection().getAngle(), 0.001f);
+        Assert.assertEquals(PLAN_AT_2, detail.getPosition());
+        Assert.assertEquals(2f, firstX(detail), 0.001f);
+    }
+
+    @Test
     public void testScanWithoutDrawingGetsAnEmptySection() throws Exception {
         Survey survey = BasicTestSurveyCreator.createStraightNorth();
         ScannerSession.Outcome outcome =

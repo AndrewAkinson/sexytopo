@@ -24,6 +24,7 @@ public class ScanJsonlTranslater {
     private static final String SCAN_TAG = "scan";
     private static final String STATION_TAG = "station";
     private static final String FACING_TAG = "facing";
+    private static final String HEADING_TAG = "heading";
     private static final String POINTS_TAG = "points";
     private static final String FACING_BACK = "back";
     // SexyTopo's own record of what it took from the scanner, ignored by other readers
@@ -96,6 +97,10 @@ public class ScanJsonlTranslater {
                 FACING_BACK.equals(json.optString(FACING_TAG))
                         ? SectionScan.Facing.BACK
                         : SectionScan.Facing.ON;
+        Float heading = null;
+        if (json.has(HEADING_TAG)) {
+            heading = (float) (((json.getDouble(HEADING_TAG) % 360) + 360) % 360);
+        }
 
         JSONArray array = json.getJSONArray(POINTS_TAG);
         List<SectionScan.Point> points = new ArrayList<>(array.length());
@@ -115,7 +120,7 @@ public class ScanJsonlTranslater {
                             sexyTopo.getInt(REVISION_TAG), sexyTopo.optString(SKETCH_HASH_TAG));
         }
         json.getString(STATION_TAG);
-        return new SectionScan(json.getString(SCAN_TAG), facing, points, received, source);
+        return new SectionScan(json.getString(SCAN_TAG), facing, heading, points, received, source);
     }
 
     /** The scan line with a record of the drawing revision SexyTopo took and its hash. */

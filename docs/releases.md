@@ -1,5 +1,6 @@
 # Unreleased
 - Experimental link with a lidar cross-section scanner, whose scans arrive as cross-sections; horizontal ones go on the elevation, and a setting chooses whether vertical ones go on the plan or the elevation
+- The marker at a station with a cross-section now runs out to the furthest drawn line each way, with ticks, showing the passage width on the plan and height on the elevation (and the furthest lidar points for scanned sections). A vertical section's marker shows in both the plan and the elevation
 
 # 2026-12-02 1.16.2
 - Fix crash when opening or rotating the sketch screens in landscape (#362)

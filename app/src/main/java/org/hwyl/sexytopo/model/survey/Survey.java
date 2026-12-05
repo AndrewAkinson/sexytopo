@@ -15,6 +15,7 @@ import org.hwyl.sexytopo.control.survey.SurveyTraversal;
 import org.hwyl.sexytopo.control.util.Wrapper;
 import org.hwyl.sexytopo.model.geometry.Projection2D;
 import org.hwyl.sexytopo.model.scan.SurveyScans;
+import org.hwyl.sexytopo.model.sketch.CrossSectionDetail;
 import org.hwyl.sexytopo.model.sketch.Sketch;
 
 public class Survey {
@@ -152,6 +153,29 @@ public class Survey {
         } else {
             throw new IllegalArgumentException("Unknown projection: " + projection);
         }
+    }
+
+    /** The station's cross-section, from the plan or else the elevation, or null if neither. */
+    public CrossSectionDetail getCrossSectionDetail(Station station) {
+        CrossSectionDetail detail = planSketch.getCrossSectionDetail(station);
+        return detail != null ? detail : elevationSketch.getCrossSectionDetail(station);
+    }
+
+    /**
+     * The cross-section to mark at the station in this projection: its own, or else a vertical one
+     * from the other projection, which shows edge-on here too. Null if there is neither.
+     */
+    public CrossSectionDetail getCrossSectionToMark(Projection2D projection, Station station) {
+        CrossSectionDetail own = getSketch(projection).getCrossSectionDetail(station);
+        if (own != null) {
+            return own;
+        }
+        Projection2D other =
+                projection == Projection2D.PLAN
+                        ? Projection2D.EXTENDED_ELEVATION
+                        : Projection2D.PLAN;
+        CrossSectionDetail detail = getSketch(other).getCrossSectionDetail(station);
+        return detail != null && detail.getCrossSection().isRotatable() ? detail : null;
     }
 
     public Station getOrigin() {

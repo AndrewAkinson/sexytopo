@@ -240,6 +240,7 @@
     <string name="sketch_menu_back_measurements">Inverser les segments</string>
     <string name="sketch_position_cross_section_instruction">Sélectionnez où dessiner la coupe transversale</string>
     <string name="sketch_rotate_cross_section_instruction">Faites glisser depuis la station pour définir la direction de la coupe</string>
+    <string name="sketch_cross_section_direction_from_scanner">Direction fixée par le scanner</string>
     <string name="sketch_symbol_orientation_education">Faites glisser pour définir la direction du symbole</string>
     <string name="sketch_move_detail_instruction">Faites glisser pour repositionner</string>
     <string name="sketch_resize_detail_instruction">Faites glisser pour redimensionner</string>

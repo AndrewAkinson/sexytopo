@@ -78,9 +78,7 @@ public class ScannerMessages {
                 survey.getScans().getStationsToScans().entrySet()) {
             Station station = entry.getKey();
             if (survey.getStationByName(station.getName()) == station
-                    && (survey.getPlanSketch().getCrossSectionDetail(station) != null
-                            || survey.getElevationSketch().getCrossSectionDetail(station)
-                                    != null)) {
+                    && survey.getCrossSectionDetail(station) != null) {
                 scanStations.put(entry.getValue().getScanName(), station);
             }
         }

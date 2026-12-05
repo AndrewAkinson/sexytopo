@@ -11,11 +11,13 @@ import org.json.JSONObject;
 /**
  * Developer mode's pretend scanner. It answers hello, and on request sends a section for the active
  * station, an oval passage with a square drawn round it that grows with each revision, so the whole
- * link but the radio can be tried, on the emulator too.
+ * link but the radio can be tried, on the emulator too. The first revision has no heading, so the
+ * section faces the way the survey goes; later ones give a heading as an IMU would, which turns it.
  */
 public class TestScannerConnection implements ScannerConnection {
 
     private static final int POINTS = 360;
+    private static final double HEADING = 45;
 
     private final ScannerService service;
     private final ScannerFrames.Reader reader = new ScannerFrames.Reader();
@@ -115,6 +117,7 @@ public class TestScannerConnection implements ScannerConnection {
                         .put(ScannerMessages.STATION_TAG, station)
                         .put("orientation", "vertical")
                         .put("facing", "on")
+                        .putOpt("heading", revision > 1 ? HEADING : null)
                         .put("samples", POINTS)
                         .put("returns", POINTS)
                         .put("points", points);
